@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Jogo Online Firebase</title>
+</head>
+<body>
+
+<h1>🔥 Jogo de Clique</h1>
+
+<input id="nome" placeholder="Seu nome">
+<button onclick="entrar()">Entrar</button>
+
+<div id="jogo" style="display:none;">
+  <h2 id="playerNome"></h2>
+  <button onclick="clicar()">CLIQUE!!!</button>
+  <h3>Pontos: <span id="pontos">0</span></h3>
+
+  <h2>🏆 Ranking</h2>
+  <ul id="ranking"></ul>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBgxQ5iZlUoRllvwuGWYX-RLySsOf0x4Q4",
+  authDomain: "fir-f15a4.firebaseapp.com",
+  databaseURL: "https://fir-f15a4-default-rtdb.firebaseio.com",
+  projectId: "fir-f15a4",
+  storageBucket: "fir-f15a4.appspot.com",
+  messagingSenderId: "704481061148",
+  appId: "1:704481061148:web:498953aa5ab5a1f80a32d9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let playerId = null;
+
+window.entrar = function() {
+  const nome = document.getElementById("nome").value;
+  if (!nome) return alert("Digite um nome");
+
+  playerId = Date.now();
+
+  set(ref(db, "players/" + playerId), {
+    nome: nome,
+    pontos: 0
+  });
+
+  document.getElementById("jogo").style.display = "block";
+  document.getElementById("playerNome").innerText = nome;
+
+  ouvirRanking();
+};
+
+window.clicar = function() {
+  const playerRef = ref(db, "players/" + playerId);
+
+  onValue(playerRef, (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      update(playerRef, {
+        pontos: data.pontos + 1
+      });
+    }
+  }, { onlyOnce: true });
+};
+
+function ouvirRanking() {
+  const playersRef = ref(db, "players");
+
+  onValue(playersRef, (snapshot) => {
+    const data = snapshot.val();
+    const ranking = document.getElementById("ranking");
+    ranking.innerHTML = "";
+
+    let lista = [];
+
+    for (let id in data) {
+      lista.push(data[id]);
+    }
+
+    lista.sort((a, b) => b.pontos - a.pontos);
+
+    lista.forEach(p => {
+      const li = document.createElement("li");
+      li.innerText = `${p.nome}: ${p.pontos}`;
+      ranking.appendChild(li);
+    });
+
+    const meu = data[playerId];
+    if (meu) {
+      document.getElementById("pontos").innerText = meu.pontos;
+    }
+  });
+}
+</script>
+
+</body>
+</html>
